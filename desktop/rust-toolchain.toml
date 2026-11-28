@@ -1,0 +1,4 @@
+[toolchain]
+# Anki 26.09.3 doesn't build with Rust 1.100: its build scripts pass anki_descriptors.bin
+# through OUT_DIR/../.., and Cargo 1.100 changed that folder layout. 1.99.1 builds it.
+channel = "1.99.1"

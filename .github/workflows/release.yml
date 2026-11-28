@@ -167,7 +167,9 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      # In desktop/, for its pinned Rust (rust-toolchain.toml).
       - if: runner.os == 'macOS'
+        working-directory: desktop
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:

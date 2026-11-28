@@ -30,7 +30,8 @@
     "renameDeck": "Rename deck",
     "renaming": "Renaming…",
     "studyNow": "Study now",
-    "title": "My decks"
+    "title": "My decks",
+    "renameHint": "Use :: for groups: \"Spanish::Verbs\" puts Verbs in Spanish. Remove \"Spanish::\" to move it out."
   },
   "heatmap": {
     "accent": "accent",

@@ -30,7 +30,8 @@
     "renameDeck": "Renomear baralho",
     "renaming": "Renomeando…",
     "studyNow": "Estudar agora",
-    "title": "Meus baralhos"
+    "title": "Meus baralhos",
+    "renameHint": "Use :: para grupos: \"Espanhol::Verbos\" coloca Verbos dentro de Espanhol. Remova \"Espanhol::\" para tirá-lo."
   },
   "heatmap": {
     "accent": "destaque",

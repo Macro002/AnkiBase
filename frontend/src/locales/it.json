@@ -30,7 +30,8 @@
     "renameDeck": "Rinomina mazzo",
     "renaming": "Rinomina…",
     "studyNow": "Studia ora",
-    "title": "I miei mazzi"
+    "title": "I miei mazzi",
+    "renameHint": "Usa :: per i gruppi: \"Spagnolo::Verbi\" mette Verbi in Spagnolo. Togli \"Spagnolo::\" per spostarlo fuori."
   },
   "heatmap": {
     "accent": "accento",

@@ -2547,16 +2547,17 @@ async def rename_deck(
     client: AnkiConnectClient = Depends(get_anki_client),
     _: str = Depends(require_auth),
 ):
+    """Rename (or move) a deck with Anki's own rename: the full name, so "A::B" → "B" moves
+    it out of its group. It keeps its id, options and subdecks."""
+    new_name = "::".join(part.strip() for part in request.new_name.split("::"))
+    if not all(new_name.split("::")):
+        raise HTTPException(status_code=400, detail="Deck names can't have empty parts around ::")
     try:
-        # Find all cards in the old deck
-        card_ids = await client.find_cards(f'"deck:{request.old_name}"')
-        if card_ids:
-            # Create new deck and move cards
-            await client.create_deck(request.new_name)
-            await client.change_deck(card_ids, request.new_name)
-        # Delete the old deck
-        await client.delete_decks([request.old_name])
-        return {"success": True, "message": f"Renamed deck to: {request.new_name}"}
+        await client.rpc("decks.update", deck={"name": request.old_name}, name=new_name)
+        return {"success": True, "message": f"Renamed deck to: {new_name}"}
+    except AnkiError as e:
+        status = 409 if e.code == "conflict" else 404 if e.code == "notFound" else 500
+        raise HTTPException(status_code=status, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

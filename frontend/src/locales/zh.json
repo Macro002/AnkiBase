@@ -30,7 +30,8 @@
     "renameDeck": "重命名牌组",
     "renaming": "正在重命名…",
     "studyNow": "开始学习",
-    "title": "我的牌组"
+    "title": "我的牌组",
+    "renameHint": "用 :: 分组：“西班牙语::动词”会把动词放进西班牙语。删掉“西班牙语::”即可移出。"
   },
   "heatmap": {
     "accent": "强调色",

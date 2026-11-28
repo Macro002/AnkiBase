@@ -116,12 +116,8 @@ export function Decks() {
 
     setActionLoading(true);
     try {
-      // For subdecks, preserve the parent path
-      const parts = renameModal.deck.name.split('::');
-      parts[parts.length - 1] = renameModal.newName.trim();
-      const newFullName = parts.join('::');
-
-      await decks.rename(renameModal.deck.name, newFullName);
+      // The full name, as in Anki: "Group::Deck" puts it in a group, removing "Group::" takes it out.
+      await decks.rename(renameModal.deck.name, renameModal.newName.trim());
       setRenameModal(null);
       await loadDecks();
     } catch (err) {
@@ -296,7 +292,7 @@ export function Decks() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  setRenameModal({ deck, newName: deck.displayName });
+                  setRenameModal({ deck, newName: deck.name });
                 }}
                 className="icon-btn"
                 title={t('decks.rename')}
@@ -543,11 +539,14 @@ export function Decks() {
               type="text"
               value={renameModal.newName}
               onChange={(e) => setRenameModal({ ...renameModal, newName: e.target.value })}
-              className="input w-full mb-4"
+              className="input w-full"
               placeholder={t('decks.newName')}
               autoFocus
+              // Select just the deck's own name, so typing renames it and keeps its group.
+              onFocus={(e) => { const at = e.target.value.lastIndexOf('::'); e.target.setSelectionRange(at < 0 ? 0 : at + 2, e.target.value.length); }}
               onKeyDown={(e) => e.key === 'Enter' && handleRename()}
             />
+            <p className="text-xs text-(--text-secondary) mt-2 mb-4">{t('decks.renameHint')}</p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => setRenameModal(null)}

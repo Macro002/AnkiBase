@@ -30,7 +30,8 @@
     "renameDeck": "Stapel umbenennen",
     "renaming": "Wird umbenannt…",
     "studyNow": "Jetzt lernen",
-    "title": "Meine Stapel"
+    "title": "Meine Stapel",
+    "renameHint": "Mit :: gruppieren: „Spanisch::Verben“ legt Verben in Spanisch ab. Entferne „Spanisch::“, um ihn herauszunehmen."
   },
   "heatmap": {
     "accent": "Akzent",

@@ -30,7 +30,8 @@
     "renameDeck": "Renommer le paquet",
     "renaming": "Renommage…",
     "studyNow": "Étudier",
-    "title": "Mes paquets"
+    "title": "Mes paquets",
+    "renameHint": "Utilisez :: pour les groupes : « Espagnol::Verbes » place Verbes dans Espagnol. Retirez « Espagnol:: » pour l'en sortir."
   },
   "heatmap": {
     "accent": "accent",

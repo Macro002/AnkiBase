@@ -30,7 +30,8 @@
     "renameDeck": "Renombrar mazo",
     "renaming": "Renombrando…",
     "studyNow": "Estudiar",
-    "title": "Mis mazos"
+    "title": "Mis mazos",
+    "renameHint": "Usa :: para grupos: \"Español::Verbos\" pone Verbos dentro de Español. Quita \"Español::\" para sacarlo."
   },
   "heatmap": {
     "accent": "acento",

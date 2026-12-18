@@ -1,1 +1,1 @@
-ankicli @ git+https://github.com/Macro002/anki-cli.git@c7d46ecbae49657c8610eedb47fe97bc9f7f5bb8
+ankicli @ git+https://github.com/Macro002/anki-cli.git@0accd5988da3bfc7a1bd1681de3c03b0340091e1

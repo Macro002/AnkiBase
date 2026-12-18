@@ -57,6 +57,7 @@ The address must be reachable **from the AnkiBase server**:
 
 - Ollama only listens on `127.0.0.1` by default. If it runs on another machine, start it with `OLLAMA_HOST=0.0.0.0` ([Ollama FAQ](https://docs.ollama.com/faq)).
 - With Docker, `localhost` is the AnkiBase container itself. For Ollama on the same machine, use `http://host.docker.internal:11434` (the compose file maps that name to the host) and set `OLLAMA_HOST=0.0.0.0` so Ollama accepts it.
+- Only an admin can enter a server on the AnkiBase machine itself (`localhost`, `127.0.0.1`). Other users can use the machine's network address instead (e.g. `http://192.168.1.10:11434`). The same goes for a custom sync server.
 
 Small models on a CPU can take minutes per story; Reading's word annotations send one request per paragraph.
 

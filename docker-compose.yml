@@ -13,8 +13,12 @@ services:
     # Lets AnkiBase reach AI servers on this machine (e.g. Ollama) at http://host.docker.internal:11434.
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # AnkiBase runs as user 1000, not root, and makes ./data that user's on start. To match
+    # another owner of ./data on this machine, set PUID/PGID (e.g. to the output of `id -u` / `id -g`).
     # Optional: server-wide AI keys (each profile can also add its own in Settings).
     # environment:
+    #   PUID: "1000"
+    #   PGID: "1000"
     #   GEMINI_API_KEY: ""
     #   OPENAI_API_KEY: ""
     #   ANTHROPIC_API_KEY: ""

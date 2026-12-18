@@ -25,12 +25,17 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends git curl 
         libgtk-3-0 libdbus-glib-1-2 libxt6 libasound2 libx11-xcb1 fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
+# AnkiBase runs as this user, not root (docker-entrypoint.sh); its home holds the browser.
+RUN useradd --uid 1000 --user-group --create-home --home-dir /home/ankibase ankibase
+ENV HOME=/home/ankibase
+
 # The backend's packages, and the browser invisible_playwright drives.
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN python -m venv /opt/backend \
     && /opt/backend/bin/pip install -q --no-cache-dir -r requirements.txt \
-    && /opt/backend/bin/python -c "from invisible_playwright import download; download.ensure_binary()"
+    && /opt/backend/bin/python -c "from invisible_playwright import download; download.ensure_binary()" \
+    && chown -R ankibase:ankibase /home/ankibase
 
 # Anki's engine in its own environment, as anki_server.py expects.
 COPY backend/engine-requirements.txt ./
@@ -48,4 +53,6 @@ VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s \
     CMD curl -fsS "http://127.0.0.1:${APP_PORT}/api/setup/status" >/dev/null || exit 1
-CMD ["sh", "-c", "mkdir -p /data/app /data/anki && exec uvicorn main:app --host 0.0.0.0 --port ${APP_PORT}"]
+COPY docker-entrypoint.sh /usr/local/bin/
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${APP_PORT}"]

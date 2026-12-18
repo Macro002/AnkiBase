@@ -11,6 +11,7 @@ import shutil
 from pathlib import Path
 
 from config import get_settings, get_api_keys, get_api_key_info, get_custom_endpoint, save_api_key, delete_api_key, encrypt_stored_keys
+import asyncio
 import security
 from security import require_auth, require_admin, require
 from anki_client import AnkiConnectClient, AnkiError
@@ -1307,7 +1308,7 @@ async def get_api_keys_endpoint(user: dict = Depends(require_auth)):
 
 
 @app.post("/api/settings/api-keys")
-async def set_api_key_endpoint(request: ApiKeyRequest, _: str = Depends(require("manage_ai_keys"))):
+async def set_api_key_endpoint(request: ApiKeyRequest, user: dict = Depends(require("manage_ai_keys"))):
     """Set API key(s) for a provider."""
     if request.provider not in PROVIDERS:
         raise HTTPException(status_code=400, detail=f"Unknown provider: {request.provider}")
@@ -1317,6 +1318,8 @@ async def set_api_key_endpoint(request: ApiKeyRequest, _: str = Depends(require(
         # Re-saving the same server without retyping its key keeps the key.
         saved, url = get_custom_endpoint(), request.base_url.strip().rstrip("/")
         api_key = request.api_key or (saved["api_key"] if saved["base_url"] in (url, url + "/v1") else "")
+        # The server asks it for /models: no internal addresses but the LAN (#15).
+        await asyncio.to_thread(security.check_server_url, url, bool(user["is_admin"]))
         base_url = await _find_openai_api(request.base_url, api_key)
         save_api_key("custom", api_key=request.api_key, base_url=base_url)
         return {"success": True, "message": f"Connected to {base_url}"}
@@ -1917,8 +1920,12 @@ def _own_sync_endpoint(endpoint: Optional[str], req: Request) -> Optional[str]:
 
 @app.post("/api/ankiweb/login")
 async def ankiweb_login(request: AnkiWebLoginRequest, req: Request, client: AnkiConnectClient = Depends(get_anki_client),
-                        _: str = Depends(require_auth)):
-    endpoint = _own_sync_endpoint(_sync_endpoint(request.endpoint), req)
+                        user: dict = Depends(require_auth)):
+    typed = _sync_endpoint(request.endpoint)
+    endpoint = _own_sync_endpoint(typed, req)
+    # The server connects to it: no internal addresses (this AnkiBase's own sync server aside).
+    if endpoint and endpoint == typed:
+        await asyncio.to_thread(security.check_server_url, endpoint, bool(user["is_admin"]))
     try:
         params = {"endpoint": endpoint} if endpoint else {}
         await client.rpc("sync.login", timeout=60.0, username=request.email.strip(), password=request.password,
@@ -2193,6 +2200,14 @@ async def quizlet_list_decks(_: str = Depends(require_auth)):
     return {"decks": get_quizlet_decks()}
 
 
+def _own_quizlet_deck(deck_id: int) -> None:
+    """404 unless the Quizlet set belongs to the request's profile: set ids are sequential, so
+    without this anyone logged in could reach other profiles' sets."""
+    from database import quizlet_deck_in_profile
+    if not quizlet_deck_in_profile(deck_id):
+        raise HTTPException(status_code=404, detail="Deck not found")
+
+
 @app.get("/api/quizlet/decks/{deck_id}")
 async def quizlet_get_deck(deck_id: int, _: str = Depends(require_auth)):
     deck = get_quizlet_deck(deck_id)
@@ -2220,16 +2235,19 @@ async def quizlet_rename_deck(deck_id: int, request: QuizletRenameRequest, _: st
 
 @app.get("/api/quizlet/decks/{deck_id}/stats")
 async def quizlet_get_deck_stats(deck_id: int, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     return get_quizlet_deck_stats(deck_id)
 
 
 @app.get("/api/quizlet/decks/{deck_id}/favorites")
 async def quizlet_get_favorites(deck_id: int, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     return {"card_ids": get_quizlet_favorites(deck_id)}
 
 
 @app.post("/api/quizlet/decks/{deck_id}/favorites/{card_id}")
 async def quizlet_toggle_favorite(deck_id: int, card_id: int, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     favorited = toggle_quizlet_favorite(card_id, deck_id)
     return {"favorited": favorited}
 
@@ -2242,6 +2260,7 @@ class QuizletCardUpdateRequest(BaseModel):
 
 @app.patch("/api/quizlet/decks/{deck_id}/cards/{card_id}")
 async def quizlet_update_card(deck_id: int, card_id: int, request: QuizletCardUpdateRequest, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     if not update_quizlet_card(card_id, deck_id, request.front, request.back, request.image):
         raise HTTPException(status_code=404, detail="Card not found")
     return {"success": True}
@@ -2249,6 +2268,7 @@ async def quizlet_update_card(deck_id: int, card_id: int, request: QuizletCardUp
 
 @app.post("/api/quizlet/decks/{deck_id}/review")
 async def quizlet_record_review(deck_id: int, request: QuizletReviewRequest, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     try:
         record_quizlet_review(request.card_id, deck_id, request.ease)
         return {"success": True}
@@ -2270,6 +2290,7 @@ def _check_state_mode(mode: str):
 
 @app.get("/api/quizlet/decks/{deck_id}/state/{mode}")
 async def quizlet_get_state(deck_id: int, mode: str, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     import json
     _check_state_mode(mode)
     raw = get_quizlet_study_state(deck_id, mode)
@@ -2278,6 +2299,7 @@ async def quizlet_get_state(deck_id: int, mode: str, _: str = Depends(require_au
 
 @app.put("/api/quizlet/decks/{deck_id}/state/{mode}")
 async def quizlet_put_state(deck_id: int, mode: str, request: QuizletStateRequest, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     import json
     _check_state_mode(mode)
     raw = json.dumps(request.state)
@@ -2291,6 +2313,7 @@ async def quizlet_put_state(deck_id: int, mode: str, request: QuizletStateReques
 
 @app.delete("/api/quizlet/decks/{deck_id}/state/{mode}")
 async def quizlet_delete_state(deck_id: int, mode: str, _: str = Depends(require_auth)):
+    _own_quizlet_deck(deck_id)
     _check_state_mode(mode)
     delete_quizlet_study_state(deck_id, mode)
     return {"success": True}

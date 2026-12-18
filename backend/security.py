@@ -225,15 +225,23 @@ def set_session_cookie(response, request: Request, session_id: str) -> None:
 
 def client_ip(request: Request) -> str:
     """The visitor's address; behind a reverse proxy on this machine or the LAN, the one it
-    reports (so one proxy address doesn't lock everybody out after failed logins)."""
+    reports (so one proxy address doesn't lock everybody out after failed logins).
+
+    The proxy appends the address it saw to X-Forwarded-For, after whatever the visitor sent,
+    so the last entry is the one to trust; the first can be anything (#14)."""
     host = request.client.host if request.client else "unknown"
-    forwarded = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip")
     try:
-        if forwarded and ipaddress.ip_address(host).is_private | ipaddress.ip_address(host).is_loopback:
-            return forwarded.split(",")[0].strip()
+        peer = ipaddress.ip_address(host)
     except ValueError:
-        pass
-    return host
+        return host
+    if not (peer.is_private or peer.is_loopback):
+        return host
+    forwarded = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
+    candidate = forwarded[-1] if forwarded else (request.headers.get("x-real-ip") or "").strip()
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return host
 
 
 # -- outgoing requests ----------------------------------------------------------------------------
@@ -248,10 +256,36 @@ def check_public_url(url: str) -> None:
     except socket.gaierror:
         raise HTTPException(status_code=400, detail="That address can't be found")
     for info in infos:
-        address = ipaddress.ip_address(info[4][0])
+        address = _plain(info[4][0])
         if (address.is_private or address.is_loopback or address.is_link_local or address.is_multicast
                 or address.is_reserved or address.is_unspecified):
             raise HTTPException(status_code=400, detail="That address isn't allowed")
+
+
+def _plain(text: str):
+    """An address, with an IPv4 one written as IPv6 (::ffff:127.0.0.1) as the IPv4 it is."""
+    address = ipaddress.ip_address(text.split("%")[0])
+    return getattr(address, "ipv4_mapped", None) or address
+
+
+def check_server_url(url: str, allow_loopback: bool) -> None:
+    """For servers users point AnkiBase at (a sync server, an AI server): the LAN is fine, as
+    self-hosted ones live there, but never link-local addresses (cloud metadata at
+    169.254.169.254), multicast or 0.0.0.0, and this machine itself only for admins (#15)."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise HTTPException(status_code=400, detail="Only http(s) addresses are allowed")
+    try:
+        infos = socket.getaddrinfo(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
+    except socket.gaierror:
+        raise HTTPException(status_code=400, detail=f"{parts.hostname} can't be found")
+    for info in infos:
+        address = _plain(info[4][0])
+        if address.is_link_local or address.is_multicast or address.is_unspecified:
+            raise HTTPException(status_code=400, detail="That address isn't allowed")
+        if address.is_loopback and not allow_loopback:
+            raise HTTPException(status_code=403, detail="Only an admin can use a server on this machine "
+                                                        "(localhost); use its network address instead")
 
 
 async def fetch_public(url: str, max_bytes: int, timeout: float = 20) -> tuple[bytes, str]:

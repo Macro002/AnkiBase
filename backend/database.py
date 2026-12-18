@@ -1126,10 +1126,18 @@ def get_quizlet_decks() -> list[dict]:
         """, (container_id,))
         return [dict(zip([d[0] for d in cursor.description], row)) for row in cursor.fetchall()]
 
+def quizlet_deck_in_profile(deck_id: int) -> bool:
+    """Whether the Quizlet set belongs to the request's profile (one the user may use)."""
+    with get_db() as conn:
+        return conn.execute("SELECT 1 FROM quizlet_decks WHERE id = ? AND container_id = ?",
+                            (deck_id, _active_container_id())).fetchone() is not None
+
+
 def get_quizlet_deck(deck_id: int) -> Optional[dict]:
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT id, title, url, card_count, created_at FROM quizlet_decks WHERE id = ?", (deck_id,))
+        cursor.execute("SELECT id, title, url, card_count, created_at FROM quizlet_decks WHERE id = ? AND container_id = ?",
+                       (deck_id, _active_container_id()))
         row = cursor.fetchone()
         if not row:
             return None
@@ -1141,16 +1149,20 @@ def get_quizlet_deck(deck_id: int) -> Optional[dict]:
 def rename_quizlet_deck(deck_id: int, title: str) -> bool:
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("UPDATE quizlet_decks SET title = ? WHERE id = ?", (title, deck_id))
+        cursor.execute("UPDATE quizlet_decks SET title = ? WHERE id = ? AND container_id = ?",
+                       (title, deck_id, _active_container_id()))
         conn.commit()
         return cursor.rowcount > 0
 
 def delete_quizlet_deck(deck_id: int) -> bool:
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM quizlet_decks WHERE id = ?", (deck_id,))
+        container_id = _active_container_id()
+        cursor.execute("DELETE FROM quizlet_decks WHERE id = ? AND container_id = ?", (deck_id, container_id))
         deleted = cursor.rowcount > 0
-        cursor.execute("DELETE FROM study_sessions WHERE kind LIKE 'quizlet-%' AND ref_id = ?", (str(deck_id),))
+        if deleted:
+            cursor.execute("DELETE FROM study_sessions WHERE kind LIKE 'quizlet-%' AND ref_id = ? AND container_id = ?",
+                           (str(deck_id), container_id))
         conn.commit()
         return deleted
 

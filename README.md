@@ -192,6 +192,21 @@ npm install
 npm run dev
 ```
 
+On Windows (PowerShell), the backend steps are:
+
+```powershell
+git config --global core.longpaths true   # one dependency installs from a repo with very long file names
+cd backend
+python -m venv venv
+# the venv's own python, so there's no Activate.ps1 (blocked by the default execution policy)
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m uvicorn main:app --reload
+```
+
+Note: On first start the backend installs the Anki engine (anki-cli) into `anki-data/.venv` and runs
+it as a child process, which takes a minute. Importing from Quizlet and from AnkiWeb shared decks drives a
+browser under Xvfb, so those two imports only work on Linux.
+
 Before opening a PR, run `npm run lint` and `npm run build` in `frontend/`. The docs site lives in [`docs/`](docs) (Nextra) and deploys to GitHub Pages on every push to `main`.
 
 <details>

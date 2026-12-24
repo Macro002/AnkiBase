@@ -104,8 +104,15 @@ def healthy() -> bool:
 
 # -- installing and running it -----------------------------------------------------------------
 
+def _venv_bin(name: str) -> Path:
+    # Windows virtualenvs keep their programs in Scripts\ (name.exe), the others in bin/.
+    if os.name == "nt":
+        return VENV / "Scripts" / f"{name}.exe"
+    return VENV / "bin" / name
+
+
 def engine_python() -> str:
-    return os.getenv("ANKICLI_PYTHON") or str(VENV / "bin" / "python")
+    return os.getenv("ANKICLI_PYTHON") or str(_venv_bin("python"))
 
 
 def install_engine() -> bool:
@@ -118,7 +125,7 @@ def install_engine() -> bool:
         return False
     if not Path(engine_python()).exists():
         subprocess.run([sys.executable, "-m", "venv", "--clear", str(VENV)], check=True, capture_output=True)
-    pip = [str(VENV / "bin" / "pip"), "install", "-q", "--disable-pip-version-check"]
+    pip = [str(_venv_bin("pip")), "install", "-q", "--disable-pip-version-check"]
     # Dependencies first, then the pinned commit itself: pip treats another commit of the
     # same version as already installed.
     for extra in ([], ["--force-reinstall", "--no-deps"]):
@@ -167,7 +174,7 @@ WantedBy=multi-user.target
 def _systemd_available() -> bool:
     if os.getenv("ANKI_ENGINE_SYSTEMD", "1") == "0":
         return False
-    return os.geteuid() == 0 and shutil.which("systemctl") is not None and Path("/run/systemd/system").is_dir()
+    return hasattr(os, "geteuid") and os.geteuid() == 0 and shutil.which("systemctl") is not None and Path("/run/systemd/system").is_dir()
 
 
 def _wait(seconds: float) -> bool:

@@ -10,15 +10,18 @@ import it from './locales/it.json';
 import pt from './locales/pt.json';
 import ja from './locales/ja.json';
 import zh from './locales/zh.json';
+import pl from './locales/pl.json';
 
 /** The interface languages (also listed in backend/main.py SUPPORTED_LANGUAGES). New ones:
  *  copy locales/en.json; missing keys fall back to English. */
 export const LANGUAGES = [
-  { code: 'en', name: 'English' },
+  // Alphabetical by native name (Latin script first).
   { code: 'de', name: 'Deutsch' },
-  { code: 'fr', name: 'Français' },
+  { code: 'en', name: 'English' },
   { code: 'es', name: 'Español' },
+  { code: 'fr', name: 'Français' },
   { code: 'it', name: 'Italiano' },
+  { code: 'pl', name: 'Polski' },
   { code: 'pt', name: 'Português' },
   { code: 'ja', name: '日本語' },
   { code: 'zh', name: '中文' },
@@ -37,6 +40,7 @@ i18n
       pt: { translation: pt },
       ja: { translation: ja },
       zh: { translation: zh },
+      pl: { translation: pl },
     },
     supportedLngs: LANGUAGES.map(l => l.code),
     nonExplicitSupportedLngs: true,
